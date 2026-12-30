@@ -318,7 +318,7 @@ if ($Missing.Count -gt 0) {
     Write-Host '      enough) - https://visualstudio.microsoft.com/downloads/'
     Write-Host '    • cmake (https://cmake.org/download/) if not installed'
     Write-Host '    • Ninja - winget install Ninja-build.Ninja (or choco install ninja)'
-    Write-Host '    • Qt 6 for MSVC, e.g. C:/Qt/6.8.3/msvc2022_64 - set QT_DIR'
+    Write-Host '    • Qt 6 for MSVC, e.g. C:/Qt/6.9.3/msvc2022_64 - set QT_DIR'
     Write-Host '      if it lives somewhere nonstandard'
     Write-Host '    • CEF for Windows - set CEF_ROOT to the extracted path or'
     Write-Host '      install via: ./install-cef.sh'

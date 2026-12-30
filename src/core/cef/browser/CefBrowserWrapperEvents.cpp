@@ -43,14 +43,18 @@ void CefBrowserWrapper::itemChange(ItemChange change, const ItemChangeData &data
                         updateNativeGeometry();
                         return;
                     }
+#ifdef __APPLE__
                     m_nativeRect = QRect();
+#endif
                     refreshNativeView(true);
                 });
             m_windowActivationConnection = connect(data.window, &QWindow::activeChanged, this,
                 [this, window = data.window]() {
                     if (!window->isActive() || window != this->window() || !isVisible())
                         return;
+#ifdef __APPLE__
                     m_nativeRect = QRect();
+#endif
                     refreshNativeView(true);
                 });
 
@@ -62,7 +66,9 @@ void CefBrowserWrapper::itemChange(ItemChange change, const ItemChangeData &data
                 if (!window->isActive())
                     return;
 
+#ifdef __APPLE__
                 m_nativeRect = QRect();
+#endif
                 refreshNativeView(true);
             });
 #ifndef Q_OS_MACOS

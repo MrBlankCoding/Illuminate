@@ -35,7 +35,7 @@ endif()
 
 include(GNUInstallDirs)
 include(CTest)
-find_package(Qt6 6.8 REQUIRED COMPONENTS
+find_package(Qt6 6.9 REQUIRED COMPONENTS
     Core Gui Network Qml Quick QuickControls2
     Widgets PrintSupport Sql
 )

@@ -303,7 +303,7 @@ bool DownloadModel::reveal(quint32 id) const
     return QProcess::startDetached(QStringLiteral("/usr/bin/open"), {QStringLiteral("-R"), path});
 #elif defined(Q_OS_WIN)
     return QProcess::startDetached(QStringLiteral("explorer.exe"),
-                                   {QStringLiteral("/select,"), QDir::toNativeSeparators(path)});
+                                   {QStringLiteral("/select,") + QDir::toNativeSeparators(path)});
 #else
     return QDesktopServices::openUrl(QUrl::fromLocalFile(info.absolutePath()));
 #endif

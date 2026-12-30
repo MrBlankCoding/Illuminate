@@ -1,5 +1,9 @@
 #include "SystemIntegration.h"
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 QUrl SystemIntegration::handoffUrl(const QUrl &url)
 {
     if (!url.isValid() || url.host().isEmpty())
@@ -24,6 +28,7 @@ QString SystemIntegration::dockBadge(int activeDownloads)
 SystemIntegration::SystemIntegration(QObject *parent)
     : QObject(parent)
 {
+    refreshReduceMotion();
 }
 
 SystemIntegration::~SystemIntegration() = default;
@@ -39,5 +44,17 @@ void SystemIntegration::setActiveDownloads(int count)
     m_badge = dockBadge(count);
 }
 
-void SystemIntegration::refreshReduceMotion() {}
+void SystemIntegration::refreshReduceMotion()
+{
+#ifdef Q_OS_WIN
+    BOOL animationsEnabled = TRUE;
+    if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animationsEnabled, 0)) {
+        const bool next = (animationsEnabled == FALSE);
+        if (m_reduceMotion != next) {
+            m_reduceMotion = next;
+            emit reduceMotionChanged();
+        }
+    }
+#endif
+}
 #endif

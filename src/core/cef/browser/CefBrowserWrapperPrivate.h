@@ -109,7 +109,14 @@ inline void setAsChild(CefWindowInfo &windowInfo, void *parentHandle, const QRec
 #if defined(__APPLE__)
     windowInfo.SetAsChild(parentHandle, rect);
 #elif defined(_WIN32)
-    windowInfo.SetAsChild(reinterpret_cast<HWND>(parentHandle), rect);
+    HWND parent = reinterpret_cast<HWND>(parentHandle);
+    if (parent) {
+        LONG_PTR style = GetWindowLongPtr(parent, GWL_STYLE);
+        if (!(style & WS_CLIPCHILDREN))
+            SetWindowLongPtr(parent, GWL_STYLE, style | WS_CLIPCHILDREN);
+    }
+    windowInfo.SetAsChild(parent, rect);
+    windowInfo.style &= ~WS_VISIBLE;
 #else
     windowInfo.SetAsChild(reinterpret_cast<cef_window_handle_t>(parentHandle), rect);
 #endif

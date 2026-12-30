@@ -9,10 +9,26 @@ using namespace CefBrowserWrapperPrivate;
 #include <QtMath>
 
 namespace {
+struct CornerRgnState {
+    qreal radius = 0;
+    int width = 0;
+    int height = 0;
+    bool operator==(const CornerRgnState &other) const {
+        return qFuzzyCompare(radius + 1.0, other.radius + 1.0)
+            && width == other.width && height == other.height;
+    }
+};
+
 QHash<quintptr, qreal> &cefWindowCornerRadii()
 {
     static QHash<quintptr, qreal> radii;
     return radii;
+}
+
+QHash<quintptr, CornerRgnState> &cefWindowCornerStates()
+{
+    static QHash<quintptr, CornerRgnState> states;
+    return states;
 }
 
 UINT dpiForWindow(HWND hwnd)
@@ -27,8 +43,10 @@ void applyWindowCornerRadius(HWND hwnd, qreal radius)
 {
     if (!hwnd)
         return;
+    const quintptr key = reinterpret_cast<quintptr>(hwnd);
     if (radius <= 0) {
-        SetWindowRgn(hwnd, nullptr, TRUE);
+        if (cefWindowCornerStates().remove(key))
+            SetWindowRgn(hwnd, nullptr, TRUE);
         return;
     }
 
@@ -40,11 +58,20 @@ void applyWindowCornerRadius(HWND hwnd, qreal radius)
     if (width <= 0 || height <= 0)
         return;
 
+    const CornerRgnState next{radius, width, height};
+    auto &states = cefWindowCornerStates();
+    if (auto it = states.find(key); it != states.end() && *it == next)
+        return;
+
     const int radiusPx = qRound(radius * dpiForWindow(hwnd) / 96.0);
     const int diameter = qMin(qMin(width, height), qMax(1, radiusPx * 2));
     HRGN region = CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
-    if (region && !SetWindowRgn(hwnd, region, TRUE))
-        DeleteObject(region);
+    if (region) {
+        if (SetWindowRgn(hwnd, region, TRUE))
+            states.insert(key, next);
+        else
+            DeleteObject(region);
+    }
 }
 } // namespace
 
@@ -52,23 +79,19 @@ void cefSetNativeViewGeometry(cef_window_handle_t hwnd, const QRect &rect, bool 
 {
     if (!hwnd)
         return;
-    if (visible) {
-        // Avoid a white flash before CEF paints by filling with a dark background.
-        RECT rc{0, 0, rect.width(), rect.height()};
-        HDC hdc = GetDC(hwnd);
-        if (hdc) {
-            HBRUSH brush = CreateSolidBrush(RGB(30, 30, 30));
-            FillRect(hdc, &rc, brush);
-            DeleteObject(brush);
-            ReleaseDC(hwnd, hdc);
-        }
-    }
-    ShowWindow(hwnd, visible ? SW_SHOWNA : SW_HIDE);
-    if (!visible)
+    const bool wasVisible = IsWindowVisible(hwnd);
+    if (!visible) {
+        if (wasVisible)
+            ShowWindow(hwnd, SW_HIDE);
         return;
+    }
+
     SetWindowPos(hwnd, nullptr, rect.x(), rect.y(), rect.width(), rect.height(),
                  SWP_NOZORDER | SWP_NOACTIVATE);
     applyWindowCornerRadius(hwnd, cefWindowCornerRadii().value(reinterpret_cast<quintptr>(hwnd)));
+
+    if (!wasVisible)
+        ShowWindow(hwnd, SW_SHOWNA);
 }
 void cefSetNativeViewCornerRadius(cef_window_handle_t hwnd, qreal radius)
 {
@@ -111,6 +134,7 @@ void cefDetachChildWindow(void *childHandle)
     HWND child = reinterpret_cast<HWND>(childHandle);
     if (child) {
         cefSetNativeViewCornerRadius(child, 0);
+        cefWindowCornerStates().remove(reinterpret_cast<quintptr>(child));
         ShowWindow(child, SW_HIDE);
         SetParent(child, nullptr);
     }

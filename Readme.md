@@ -37,7 +37,7 @@ Illuminate is a browser built with Qt 6 and Chromium Embedded Framework (CEF).
 ## Requirements
 
 - CMake 3.16+
-- Qt 6.8+ with Core, Gui, Network, Qml, Quick, Quick Controls 2, Widgets, PrintSupport, and Sql
+- Qt 6.9+ with Core, Gui, Network, Qml, Quick, Quick Controls 2, Widgets, PrintSupport, and Sql
 - CEF binary distribution matching your OS and architecture
 - C++20 compiler and platform build tools (Xcode on macOS, Visual Studio on Windows, or a C++ toolchain on Linux)
 
